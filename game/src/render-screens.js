@@ -189,6 +189,12 @@ export function drawGallery(ctx, S) {
   screenHeader(ctx, 'ATLAS OF THE 36 TABLES',
     'Four parlours · every table owned by a named rival · win to light its stars');
   drawPlaque(ctx, 24, 96, 964, 664);
+  const parlourStyle = {
+    'Candle Parlour': { rim: '#c9862e', strip: '#e8b64c', tag: 'CANDLE' },
+    'Vault Parlour': { rim: '#8c7ab8', strip: '#6b5a9e', tag: 'VAULT' },
+    'Orchard Parlour': { rim: '#7da653', strip: '#4c7a3a', tag: 'ORCHARD' },
+    'Tide Parlour': { rim: '#5a9ec9', strip: '#2e6b99', tag: 'TIDE' },
+  };
   TABLES.forEach((table, i) => {
     const col = i % 6;
     const row = Math.floor(i / 6);
@@ -196,6 +202,7 @@ export function drawGallery(ctx, S) {
     const y = 112 + row * 108;
     const w = 146;
     const h = 98;
+    const style = parlourStyle[table.parlour];
     const g = ctx.createLinearGradient(x, y, x, y + h);
     g.addColorStop(0, table.locked ? '#3a3340' : '#4a3421');
     g.addColorStop(1, table.locked ? '#241f2c' : '#2e1f12');
@@ -205,23 +212,85 @@ export function drawGallery(ctx, S) {
     ctx.strokeStyle = table.index === 35 ? '#ffd94d' : 'rgba(201,162,39,0.55)';
     ctx.lineWidth = table.index === 35 ? 2.6 : 1.4;
     ctx.stroke();
-    // Mini table.
+    // Parlour strip + tag across the tile top.
+    ctx.save();
+    rr(ctx, x, y, w, h, 9);
+    ctx.clip();
+    ctx.fillStyle = style.strip;
+    ctx.fillRect(x, y, w, 5);
+    ctx.restore();
+    // Mini table: felt shade, rim tone, centre emblem and candle count all
+    // vary by parlour and table, so the atlas reads as 36 different tables.
     const tcx = x + w / 2;
-    const tcy = y + 34;
+    const tcy = y + 42;
     paintWoodRim(ctx, tcx, tcy, 52, 27, 9);
-    paintFelt(ctx, tcx, tcy, 44, 21, table.locked ? '#3c4450' : table.felt, 100 + i);
-    // Tiny cards on the mini table.
-    drawCardBack(ctx, tcx - 16, tcy - 2, 17, 24, -0.3);
-    drawCardBack(ctx, tcx + 15, tcy + 1, 17, 24, 0.35);
-    text(ctx, ['♠', '♥', '♣', '♦'][i % 4], tcx, tcy - 16, 13, '#ffe9a8');
+    ctx.strokeStyle = style.rim;
+    ctx.lineWidth = 2.6;
+    ellipse(ctx, tcx, tcy, 50, 25.5);
+    ctx.stroke();
+    paintFelt(ctx, tcx, tcy, 44, 21, table.felt, 100 + i);
+    if (table.locked) {
+      ctx.fillStyle = 'rgba(24,20,36,0.48)';
+      ellipse(ctx, tcx, tcy, 44, 21);
+      ctx.fill();
+    }
+    // Centre inlay emblem, four families cycling by table.
+    ctx.save();
+    ctx.translate(tcx, tcy);
+    ctx.strokeStyle = 'rgba(255,233,168,0.75)';
+    ctx.fillStyle = 'rgba(255,233,168,0.75)';
+    ctx.lineWidth = 1.6;
+    const emblem = i % 4;
+    if (emblem === 0) {
+      ellipse(ctx, 0, 0, 15, 8);
+      ctx.stroke();
+    } else if (emblem === 1) {
+      ctx.beginPath();
+      ctx.moveTo(0, -10); ctx.lineTo(13, 0); ctx.lineTo(0, 10); ctx.lineTo(-13, 0);
+      ctx.closePath(); ctx.stroke();
+    } else if (emblem === 2) {
+      for (let k = 0; k < 4; k++) {
+        ctx.save();
+        ctx.rotate((k / 4) * Math.PI * 2);
+        ctx.beginPath();
+        ctx.moveTo(0, -12); ctx.lineTo(4, 0); ctx.lineTo(-4, 0);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+    } else {
+      ctx.beginPath();
+      for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * Math.PI * 2 - Math.PI / 2;
+        const r = k % 2 ? 6 : 13;
+        const px = Math.cos(a) * r;
+        const py = Math.sin(a) * r * 0.72;
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath(); ctx.stroke();
+    }
+    ctx.restore();
+    // Cards on the mini table: count and fan vary.
+    const cardCount = 2 + (i % 3 === 2 ? 1 : 0);
+    for (let k = 0; k < cardCount; k++) {
+      const off = (k - (cardCount - 1) / 2) * 19;
+      drawCardBack(ctx, tcx + off, tcy - 1 + Math.abs(off) * 0.08, 14, 20, off * 0.016);
+    }
+    text(ctx, ['♠', '♥', '♣', '♦'][i % 4], tcx, tcy - 17, 13, '#ffe9a8');
+    // Candles on the rim: one to three, lit unless the table is locked.
+    const candleCount = (i % 3) + 1;
+    for (let k = 0; k < candleCount; k++) {
+      const side = k === 2 ? 1 : -1;
+      const cxp = tcx + side * (40 + (k === 1 ? 9 : 0));
+      drawCandle(ctx, cxp, tcy + 17, 15 + ((i + k) % 3) * 3, !table.locked, 0.68);
+    }
     const name = table.name.length > 19 ? table.name.slice(0, 18) + '…' : table.name;
-    text(ctx, name, tcx, y + 72, 11.5, table.locked ? '#9a92a8' : '#ffe9a8');
-    text(ctx, table.owner.name, tcx, y + 86, 10, '#cdbb96', 'center', 'normal');
+    text(ctx, name, tcx, y + 76, 11.5, table.locked ? '#9a92a8' : '#ffe9a8');
+    text(ctx, table.owner.name, tcx, y + 90, 10, '#cdbb96', 'center', 'normal');
     if (table.locked) {
       text(ctx, '🔒', x + w - 16, y + 16, 15, '#cfc4de');
     } else {
       for (let sIdx = 0; sIdx < 3; sIdx++) {
-        text(ctx, '★', x + 16 + sIdx * 15, y + 15, 14, sIdx < table.stars ? '#ffd94d' : 'rgba(255,240,200,0.3)');
+        text(ctx, '★', x + 16 + sIdx * 15, y + 16, 14, sIdx < table.stars ? '#ffd94d' : 'rgba(255,240,200,0.3)');
       }
     }
     hit(S, x, y, w, h, 'tableTile', { index: i });
@@ -240,12 +309,14 @@ export function drawGallery(ctx, S) {
 }
 
 // --- Results ledger --------------------------------------------------------
-// One ledger, two pages: VICTORY stamped in gold, DEFEAT in oxblood, so the
-// win and loss screens are both real, readable states.
-function stamp(ctx, x, y, word, colour, angle) {
+// One outcome fills the scene — VICTORY with the key, or DEFEAT under her
+// paw. The other outcome is only a small stamped alternate in the corner,
+// never a second ledger with contradictory life totals.
+function stamp(ctx, x, y, word, colour, angle, scale = 1) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
+  ctx.scale(scale, scale);
   ctx.strokeStyle = colour;
   ctx.lineWidth = 4;
   rr(ctx, -128, -34, 256, 68, 10);
@@ -284,50 +355,86 @@ export function drawResults(ctx, S) {
   screenHeader(ctx, 'THE CASINO LEDGER',
     S.resultReason || 'Every duel is written down. Vesper insists.');
   const both = S.result === 'both';
-  // Left page: victory.
-  ledgerPage(ctx, 56, 100, 556, 596);
-  drawWren(ctx, 150, 196, 46);
-  text(ctx, 'WREN HALLOWAY', 330, 150, 24, '#274b73');
-  text(ctx, 'duelist of the low edge', 330, 176, 13.5, '#7a5a34', 'center', 'italic');
-  stamp(ctx, 392, 252, 'VICTORY', '#1f7a45', -0.09);
-  ledgerRows(ctx, [
-    ['Vesper\u2019s life', both ? '4200 → 0' : `${S.lifeO}`],
-    ['Your life remaining', both ? '3600' : `${S.lifeP}`],
-    ['Candles spent', both ? '2 of 7' : `${S.candlesSpent} of 7`],
-    ['Table rotations', both ? '2' : `${S.stats.rotations}`],
-    ['Clashes won · best streak', both ? '4 · ×3' : `${S.stats.clashesWon} · ×${S.bestStreak}`],
-    ['Combos named', both ? '2' : `${S.stats.combos}`],
-    ['Score', both ? '2,840 + key bonus' : S.score.toLocaleString('en-US')],
-  ], 96, 324, 476);
-  // Witness row with its caption clear below it — no text under the faces.
-  RIVALS.slice(0, 5).forEach((rival, i) => drawRivalFace(ctx, rival, 150 + i * 74, 554, 23));
-  text(ctx, 'the rivals witnessed it', 298, 592, 12, '#7a5a34', 'center', 'italic');
-  drawVaultKey(ctx, 182, 632, 38, -0.2);
-  text(ctx, 'THE VAULT KEY IS YOURS', 402, 622, 18, '#8a6a1c');
-  text(ctx, 'Madame Vesper bows, exactly once.', 402, 648, 13.5, '#7a5a34', 'center', 'italic');
-  // Right page: defeat.
-  ledgerPage(ctx, 668, 100, 556, 596);
-  drawVesper(ctx, 772, 188, 44, 'smug');
-  text(ctx, 'MADAME VESPER', 972, 150, 24, '#8f1f2e');
-  text(ctx, 'fox croupier, keeper of the key', 972, 176, 13.5, '#7a5a34', 'center', 'italic');
-  stamp(ctx, 972, 252, 'DEFEAT', '#8f1f2e', 0.07);
-  ledgerRows(ctx, [
-    ['Your life', both ? '3600 → 0' : `${S.lifeP}`],
-    ['Vesper\u2019s life remaining', both ? '4200' : `${S.lifeO}`],
-    ['Candles burned out', both ? '7 of 7' : `${S.candlesSpent} of 7`],
-    ['Vault hands left', both ? '0 — it shut' : `${S.vaultHands}`],
-    ['Traps she walked into', both ? '1' : `${S.stats.trapsFired}`],
-    ['What she took', 'the key · your best card'],
-    ['Her advice', '\u201CTurn earlier, darling.\u201D'],
-  ], 708, 324, 476);
-  // Kept-card fan left, its caption clear to the right — no text under art.
-  for (let i = 0; i < 5; i++) drawCardBack(ctx, 766 + i * 40, 560, 44, 62, (i - 2) * 0.16);
-  text(ctx, 'she keeps your best card', 1082, 562, 12, '#7a5a34', 'center', 'italic');
-  drawFoxPaw(ctx, 792, 634, 34, 0.4);
-  text(ctx, 'HER PAW STAMPS THE PAGE', 1012, 622, 18, '#8f1f2e');
-  text(ctx, 'The ledger never forgets a hand.', 1012, 648, 13.5, '#7a5a34', 'center', 'italic');
-  // Candle stubs along the ledger spine.
-  for (let i = 0; i < 5; i++) drawCandle(ctx, 596 + i * 22, 742, 20 + (i % 3) * 7, i < 2);
+  const victory = S.result !== 'loss';
+  // One outcome is the whole scene; the other is only a small stamped
+  // alternate in the corner, with no second set of life totals to contradict
+  // the primary ledger.
+  ledgerPage(ctx, 64, 100, 742, 600);
+  if (victory) {
+    drawWren(ctx, 176, 208, 52);
+    text(ctx, 'WREN HALLOWAY', 470, 152, 30, '#274b73');
+    text(ctx, 'duelist of the low edge — the key is hers', 470, 182, 15, '#7a5a34', 'center', 'italic');
+    stamp(ctx, 470, 252, 'VICTORY', '#1f7a45', -0.07);
+    ledgerRows(ctx, [
+      ['Vesper\u2019s life', both ? '4200 → 0' : `${S.lifeO}`],
+      ['Your life remaining', both ? '3600' : `${S.lifeP}`],
+      ['Candles spent', both ? '2 of 7' : `${S.candlesSpent} of 7`],
+      ['Table rotations', both ? '2' : `${S.stats.rotations}`],
+      ['Clashes won · best streak', both ? '4 · ×3' : `${S.stats.clashesWon} · ×${S.bestStreak}`],
+      ['Combos named', both ? '2' : `${S.stats.combos}`],
+      ['Score', both ? '2,840 + key bonus' : S.score.toLocaleString('en-US')],
+    ], 120, 336, 630);
+    // The winning hand, fanned under the rows.
+    const fan = ['Candle Knight', 'Lantern Moth', 'Brassback Tortoise'];
+    fan.forEach((name, i) => {
+      const kind = MONSTERS.find((m) => m.name === name);
+      drawCardFace(ctx, { kind, bonus: 0 }, 218 + i * 106, 612, 96, 132, { angle: (i - 1) * 0.14 });
+    });
+    drawVaultKey(ctx, 640, 596, 44, -0.2);
+    text(ctx, 'THE VAULT KEY IS YOURS', 640, 652, 19, '#8a6a1c');
+    text(ctx, 'Madame Vesper bows, exactly once.', 640, 678, 13.5, '#7a5a34', 'center', 'italic');
+  } else {
+    drawVesper(ctx, 176, 200, 50, 'smug');
+    text(ctx, 'MADAME VESPER', 470, 152, 30, '#8f1f2e');
+    text(ctx, 'fox croupier, keeper of the key', 470, 182, 15, '#7a5a34', 'center', 'italic');
+    stamp(ctx, 470, 252, 'DEFEAT', '#8f1f2e', 0.06);
+    ledgerRows(ctx, [
+      ['Your life', `${S.lifeP}`],
+      ['Vesper\u2019s life remaining', `${S.lifeO}`],
+      ['Candles burned out', `${S.candlesSpent} of 7`],
+      ['Vault hands left', `${S.vaultHands}`],
+      ['Traps she walked into', `${S.stats.trapsFired}`],
+      ['What she took', 'the key · your best card'],
+      ['Her advice', '\u201CTurn earlier, darling.\u201D'],
+    ], 120, 336, 630);
+    for (let i = 0; i < 5; i++) drawCardBack(ctx, 252 + i * 66, 612, 58, 82, (i - 2) * 0.14);
+    text(ctx, 'she keeps your best card', 640, 600, 14, '#7a5a34', 'center', 'italic');
+    drawFoxPaw(ctx, 640, 652, 36, 0.4);
+    text(ctx, 'HER PAW STAMPS THE PAGE', 640, 692, 17, '#8f1f2e');
+  }
+  // Right scene column: the loser, the witnesses, the alternate stamp.
+  if (victory) {
+    drawVesper(ctx, 1032, 232, 54, 'angry');
+    text(ctx, 'MADAME VESPER', 1032, 382, 19, '#ffb3a0');
+    text(ctx, 'beaten at her own table', 1032, 404, 13, '#cdbb96', 'center', 'italic');
+  } else {
+    drawWren(ctx, 1032, 240, 54);
+    text(ctx, 'WREN HALLOWAY', 1032, 382, 19, '#9fe8b4');
+    text(ctx, 'the vault shuts without her', 1032, 404, 13, '#cdbb96', 'center', 'italic');
+  }
+  RIVALS.slice(0, 5).forEach((rival, i) => drawRivalFace(ctx, rival, 896 + i * 68, 460, 26));
+  text(ctx, 'the rivals witnessed it', 1032, 502, 13, '#cdbb96', 'center', 'italic');
+  // Candle stubs: the spent ones stay burned.
+  for (let i = 0; i < 7; i++) {
+    drawCandle(ctx, 900 + i * 44, 566, 24 + (i % 3) * 6, i >= (both ? 2 : S.candlesSpent));
+  }
+  text(ctx, both ? '2 candles spent · 5 still burning' : `${S.candlesSpent} candles spent`, 1032, 584, 12.5, '#f0dcb2');
+  // The alternate outcome, small and clearly secondary — no numbers.
+  ctx.save();
+  ctx.translate(1032, 652);
+  ctx.rotate(victory ? 0.06 : -0.06);
+  ctx.strokeStyle = victory ? 'rgba(255,138,122,0.85)' : 'rgba(159,232,180,0.85)';
+  ctx.lineWidth = 2.6;
+  rr(ctx, -132, -34, 264, 68, 10);
+  ctx.stroke();
+  ctx.lineWidth = 1.2;
+  rr(ctx, -125, -28, 250, 56, 8);
+  ctx.stroke();
+  text(ctx, victory ? 'or the vault keeps her —' : 'or turn the table earlier —', 0, -13, 13.5,
+    victory ? 'rgba(255,179,160,0.95)' : 'rgba(159,232,180,0.95)', 'center', 'italic');
+  text(ctx, victory ? 'DEFEAT' : 'VICTORY', 0, 14, 27,
+    victory ? 'rgba(255,138,122,0.95)' : 'rgba(159,232,180,0.95)');
+  ctx.restore();
   if (both) {
     drawButton(ctx, S, 500, 716, 280, 44, '▶ DUEL AGAIN [R]', 'restart', { primary: true, size: 17 });
   } else if (S.result === 'win') {

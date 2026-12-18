@@ -175,7 +175,7 @@ export function playCharmFromHand(S, handIndex, slot) {
   } else {
     S.lifeP += card.kind.atk;
     logMove(S, `Charm: ${card.kind.name}`, `+${card.kind.atk} life`);
-    popup(S, 300, 640, `+${card.kind.atk} LIFE`, '#9fe8b4', 28);
+    popup(S, 278, 612, `+${card.kind.atk} LIFE`, '#9fe8b4', 28);
   }
   return true;
 }
@@ -228,8 +228,8 @@ export function attackWith(S, slot, targetSlot) {
     S.stats.directHits++;
     winClash(S, atk);
     logMove(S, `${attacker.kind.name} hits directly`, `Vesper −${atk} life`);
-    popup(S, 900, 210, `−${atk}`, '#ff8a7a', 38);
-    burst(S, 900, 230, '#ffd94d', 20);
+    popup(S, 820, 252, `−${atk}`, '#ff8a7a', 38);
+    burst(S, 820, 270, '#ffd94d', 20);
     checkEnd(S);
     return true;
   }
@@ -243,7 +243,7 @@ export function attackWith(S, slot, targetSlot) {
     winClash(S, dmg);
     logMove(S, `${attacker.kind.name} beats ${defender.kind.name}`, `Vesper −${dmg} life`);
     popup(S, 640, 330, `−${dmg}`, '#ff8a7a', 36);
-    burst(S, 500 + targetSlot * 140, 350, '#ffb340', 22);
+    burst(S, 330 + targetSlot * 310, 366, '#ffb340', 22);
     S.speech = VESPER_LINES.hurt(dmg);
     S.speechWho = 'vesper';
   } else if (atk < defAtk) {
@@ -253,7 +253,7 @@ export function attackWith(S, slot, targetSlot) {
     S.streak = 0;
     logMove(S, `${defender.kind.name} holds`, `Wren −${dmg} life`);
     popup(S, 640, 540, `−${dmg}`, '#ff8a7a', 36);
-    burst(S, 500 + slot * 140, 530, '#e5484d', 20);
+    burst(S, 330 + slot * 310, 538, '#e5484d', 20);
   } else {
     S.fieldO[targetSlot] = null;
     S.fieldP[slot] = null;
@@ -269,7 +269,7 @@ function winClash(S, dmg) {
   S.bestStreak = Math.max(S.bestStreak, S.streak);
   S.stats.clashesWon++;
   S.score += dmg + S.streak * 150;
-  if (S.streak >= 2) popup(S, 1010, 470, `STREAK ×${S.streak}`, '#ffd94d', 30);
+  if (S.streak >= 2) popup(S, 178, 398, `STREAK ×${S.streak}`, '#ffd94d', 30);
 }
 
 // --- ROTATE THE TABLE ------------------------------------------------------
@@ -367,7 +367,7 @@ export function waxTool(S) {
   S.candlesSpent++;
   S.wax += 3;
   logMove(S, 'Melt wax [W] · −1 candle', '+3 wax this turn');
-  popup(S, 300, 640, '+3 WAX', '#ffe9a8', 26);
+  popup(S, 278, 612, '+3 WAX', '#ffe9a8', 26);
   return true;
 }
 
@@ -473,7 +473,7 @@ function opponentTurn(S) {
       S.stats.trapsFired++;
       logMove(S, `Your trap fires: ${trap.kind.name}`, `Vesper −${trap.kind.atk}, attack stopped`);
       popup(S, 640, 360, `TRAP −${trap.kind.atk}`, '#d8b4fe', 30);
-      burst(S, 500 + i * 140, 350, '#b388ff', 20);
+      burst(S, 330 + i * 310, 366, '#b388ff', 20);
       if (checkEnd(S)) return;
       continue;
     }
@@ -488,7 +488,7 @@ function opponentTurn(S) {
       S.speech = VESPER_LINES.direct(atk);
       S.speechWho = 'vesper';
       logMove(S, `${attacker.kind.name} hits directly`, `Wren −${atk} life`);
-      popup(S, 300, 620, `−${atk}`, '#ff8a7a', 36);
+      popup(S, 190, 562, `−${atk}`, '#ff8a7a', 36);
     } else {
       const { c: defender, j } = targets[0];
       const defAtk = effectiveAtk(defender, S.trump, S.fieldP);
@@ -501,7 +501,7 @@ function opponentTurn(S) {
         S.speechWho = 'vesper';
         logMove(S, `${attacker.kind.name} beats ${defender.kind.name}`, `Wren −${dmg} life`);
         popup(S, 640, 540, `−${dmg}`, '#ff8a7a', 34);
-        burst(S, 500 + j * 140, 530, '#e5484d', 18);
+        burst(S, 330 + j * 310, 538, '#e5484d', 18);
       } else if (atk < defAtk) {
         const dmg = defAtk - atk;
         S.fieldO[i] = null;
@@ -622,8 +622,8 @@ export function setupShot(S, shot) {
   S.paused = false;
   S.message = '';
   S.popups = shot === 1 ? [
-    { x: 332, y: 392, str: 'STREAK ×3', colour: '#ffd94d', size: 27, born: -0.4, life: 99 },
-    { x: 332, y: 422, str: '+840', colour: '#ffe9a8', size: 23, born: -0.4, life: 99 },
+    { x: 178, y: 398, str: 'STREAK ×3', colour: '#ffd94d', size: 27, born: -0.4, life: 99 },
+    { x: 178, y: 428, str: '+840', colour: '#ffe9a8', size: 23, born: -0.4, life: 99 },
   ] : [];
   S.stats = { summoned: 5, rotations: 2, clashesWon: 4, trapsFired: 1, combos: 2, directHits: 1 };
   if (shot === 2) S.screen = 'codex';
@@ -631,7 +631,7 @@ export function setupShot(S, shot) {
   if (shot === 4) {
     S.screen = 'results';
     S.result = 'both';
-    S.resultReason = 'The ledger is stamped both ways: win the key, or lose it.';
+    S.resultReason = 'The table turned for Wren. The vault key changes hands.';
   }
   return S;
 }

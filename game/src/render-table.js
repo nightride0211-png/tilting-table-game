@@ -14,14 +14,14 @@ import {
 
 export const W = 1280;
 export const H = 800;
-export const TABLE = { cx: 640, cy: 458, rx: 392, ry: 260 };
-export const SLOT_X = [472, 640, 808];
-export const OPP_FIELD_Y = 368;
-export const PLAYER_FIELD_Y = 516;
+export const TABLE = { cx: 640, cy: 478, rx: 548, ry: 292 };
+export const SLOT_X = [330, 640, 950];
+export const OPP_FIELD_Y = 366;
+export const PLAYER_FIELD_Y = 538;
 // Face-down set cards sit in the felt gap just right of their monster slot,
 // level with the flat card — fully visible, never buried behind the name
 // plate below or (on Vesper's side) behind her waistcoat.
-export function trapSlotX(i) { return SLOT_X[i] + 84; }
+export function trapSlotX(i) { return SLOT_X[i] + 112; }
 
 export function hit(S, x, y, w, h, action, data = {}) {
   S.hits.push({ x, y, w, h, action, ...data });
@@ -70,7 +70,7 @@ export function drawRoom(ctx, S) {
   ctx.fillStyle = 'rgba(255,220,170,0.028)';
   for (let i = 0; i < 500; i++) ctx.fillRect(rng() * W, rng() * 580, 2, 2);
   // Arched blue windows, left and right of Vesper.
-  for (const wx of [268, 940]) {
+  for (const wx of [300, 980]) {
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(wx - 62, 330);
@@ -118,45 +118,6 @@ export function drawRoom(ctx, S) {
     ctx.moveTo(wx - 62, 212); ctx.lineTo(wx + 62, 212);
     ctx.stroke();
   }
-  // Shelves with jars, books and a spare deck, top corners.
-  for (const sx of [18, 1078]) {
-    ctx.fillStyle = '#4a2f16';
-    ctx.fillRect(sx, 150, 184, 9);
-    const jrng = seeded(sx);
-    let bx = sx + 8;
-    while (bx < sx + 168) {
-      const bw = 13 + jrng() * 12;
-      const bh = 34 + jrng() * 30;
-      const cols = ['#7a2c3a', '#274b73', '#1f5c40', '#8a6a1c', '#4a2c5a', '#a85a2e'];
-      ctx.fillStyle = cols[Math.floor(jrng() * cols.length)];
-      rr(ctx, bx, 150 - bh, bw, bh, 2);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(255,233,168,0.75)';
-      ctx.fillRect(bx + 2, 150 - bh + 6, bw - 4, 3);
-      bx += bw + 3;
-    }
-  }
-  // Hanging lamps.
-  for (const lx of [150, 640, 1130]) {
-    ctx.strokeStyle = '#1a1208';
-    ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx, 44); ctx.stroke();
-    const glow = ctx.createRadialGradient(lx, 74, 4, lx, 74, 150);
-    glow.addColorStop(0, 'rgba(255,205,110,0.4)');
-    glow.addColorStop(1, 'rgba(255,160,60,0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath(); ctx.arc(lx, 74, 150, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#8a6a1c';
-    ctx.beginPath();
-    ctx.moveTo(lx - 30, 72);
-    ctx.quadraticCurveTo(lx, 34, lx + 30, 72);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#5a4310';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = '#ffe9a8';
-    ctx.beginPath(); ctx.arc(lx, 76, 9, 0, Math.PI * 2); ctx.fill();
-  }
   // Floorboards and rug under the table.
   const floor = ctx.createLinearGradient(0, 600, 0, H);
   floor.addColorStop(0, '#3a2414');
@@ -195,33 +156,48 @@ export function drawRoom(ctx, S) {
   ctx.fillRect(0, 0, W, H);
 }
 
-// Title banner: game name, rule sentence, scale numbers, vault deadline.
+// Slim top bar: title + rule on the left, scale numbers on the right.
+// One translucent strip, so the arena owns the rest of the frame.
 function drawTitleBanner(ctx, S) {
-  drawPlaque(ctx, 10, 8, 448, 66);
-  textShadow(ctx, 'THE TILTING TABLE', 234, 30, 34, '#ffe9a8');
-  text(ctx, 'Turn the table — the suit under the needle becomes trump.', 234, 58, 14.5, '#f0dcb2', 'center', 'italic');
-  drawPlaque(ctx, 822, 8, 448, 66);
-  textShadow(ctx, '36 tables · 72 card kinds · 12 rivals', 1046, 29, 19, '#ffe9a8');
-  text(ctx, `18 combos · vault shuts in ${S.vaultHands} hands · hand ${S.turn}`, 1046, 55, 15, '#ffb3a0');
+  ctx.save();
+  const g = ctx.createLinearGradient(0, 0, 0, 48);
+  g.addColorStop(0, 'rgba(24,14,8,0.94)');
+  g.addColorStop(1, 'rgba(24,14,8,0.82)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, 48);
+  ctx.fillStyle = '#c9a227';
+  ctx.fillRect(0, 47, W, 1.6);
+  ctx.restore();
+  textShadow(ctx, 'THE TILTING TABLE', 22, 25, 30, '#ffe9a8', 'left');
+  text(ctx, 'Turn the table — the suit under the needle becomes trump.', 338, 26, 15, '#f0dcb2', 'left', 'italic');
+  textShadow(ctx, '36 tables · 72 card kinds · 12 rivals · 18 combos', 1258, 25, 16.5, '#ffe9a8', 'right');
 }
 
-// Vesper's hand: fanned card backs (faces only after a peek), with count.
+// Vesper's hand: fanned card backs (faces only after a peek), with count,
+// tucked beside her shoulder above the rim.
 function drawOpponentHand(ctx, S) {
   const n = S.handO.length;
-  const cx = 352;
-  const cy = 142;
+  const cx = 505;
+  const cy = 152;
   for (let i = 0; i < n; i++) {
     const t = n === 1 ? 0 : i / (n - 1) - 0.5;
-    const x = cx + t * 150;
-    const y = cy + Math.abs(t) * 22;
+    const x = cx + t * 112;
+    const y = cy + Math.abs(t) * 18;
     if (S.peeked) {
-      drawCardFace(ctx, S.handO[i], x, y, 58, 84, { angle: t * 0.42 });
+      drawCardFace(ctx, S.handO[i], x, y, 54, 78, { angle: t * 0.42 });
     } else {
-      drawCardBack(ctx, x, y, 58, 84, t * 0.42);
+      drawCardBack(ctx, x, y, 54, 78, t * 0.42);
     }
   }
-  drawPlaque(ctx, cx - 92, cy + 52, 184, 30);
-  text(ctx, S.peeked ? 'VESPER\u2019S HAND — PEEKED' : `VESPER\u2019S HAND × ${n}`, cx, cy + 68, 14, '#ffe9a8');
+  ctx.save();
+  ctx.fillStyle = 'rgba(24,14,8,0.78)';
+  rr(ctx, cx - 104, cy + 48, 184, 27, 8);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(201,162,39,0.7)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.restore();
+  text(ctx, S.peeked ? 'VESPER\u2019S HAND — PEEKED' : `VESPER\u2019S HAND × ${n}`, cx - 12, cy + 62, 13.5, '#ffe9a8');
 }
 
 // Suit medallions around the rim; the current trump sits under the needle
@@ -232,7 +208,7 @@ function drawSuitMedallions(ctx, S) {
     { angle: 0, label: 'TRUMP' },              // right, under the needle
     { angle: -Math.PI * 0.30, label: 'NEXT' }, // top-right, arrow carries it to the needle
     { angle: Math.PI, label: '' },             // left
-    { angle: Math.PI * 0.78, label: '' },      // bottom-left
+    { angle: -Math.PI * 0.78, label: '' },     // top-left rim, clear of Wren and the hand
   ];
   const order = [S.trump];
   let cur = S.trump;
@@ -268,8 +244,8 @@ function drawSuitMedallions(ctx, S) {
     ctx.stroke();
     text(ctx, suit.glyph, x, y + 1, 30, suit.dark);
     if (pos.label) {
-      const lx = x + (i === 0 ? -6 : -64);
-      const ly = y + (i === 0 ? 42 : -30);
+      const lx = x + (i === 0 ? -78 : -64);
+      const ly = y + (i === 0 ? 0 : -30);
       drawPlaque(ctx, lx - 44, ly - 13, 88, 26);
       text(ctx, isTrump ? `${suit.glyph} TRUMP` : `${suit.glyph} NEXT`, lx, ly + 1, 13.5, isTrump ? '#ffd94d' : '#ffb3a0');
     }
@@ -342,10 +318,10 @@ function drawRotateArrow(ctx, S) {
   ctx.restore();
   // Label riding the arrow, clear of Vesper's face.
   ctx.save();
-  ctx.translate(958, 252);
+  ctx.translate(1065, 285);
   ctx.rotate(0.72);
-  drawPlaque(ctx, -86, -17, 172, 34);
-  textShadow(ctx, 'ROTATE TABLE 90°', 0, 1, 17, '#ffd94d');
+  drawPlaque(ctx, -96, -18, 192, 36);
+  textShadow(ctx, 'ROTATE TABLE 90°', 0, 1, 19, '#ffd94d');
   ctx.restore();
   if (preview) drawGhostSlides(ctx, S);
 }
@@ -367,7 +343,7 @@ function drawGhostSlides(ctx, S) {
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(x + 30, PLAYER_FIELD_Y + 40);
-      ctx.quadraticCurveTo(x + 78, TABLE.cy, x + 30, OPP_FIELD_Y + 56);
+      ctx.quadraticCurveTo(x + 56, TABLE.cy, x + 30, OPP_FIELD_Y + 56);
       ctx.stroke();
       ctx.fillStyle = 'rgba(255,179,160,0.95)';
       ctx.beginPath();
@@ -398,77 +374,77 @@ function drawFieldSlot(ctx, S, card, x, y, side, slot) {
   ctx.strokeStyle = selected ? '#ffd94d' : 'rgba(255,240,200,0.38)';
   ctx.lineWidth = selected ? 3.4 : 2;
   ctx.setLineDash(card ? [] : [8, 7]);
-  ellipse(ctx, x, y + 50, 76, 24);
+  ellipse(ctx, x, y + 58, 94, 27);
   ctx.stroke();
   ctx.setLineDash([]);
   if (!card) {
-    text(ctx, side === 'P' ? 'SUMMON HERE' : 'EMPTY', x, y + 4, 14, 'rgba(255,240,200,0.6)');
+    text(ctx, side === 'P' ? 'SUMMON HERE' : 'EMPTY', x, y + 4, 15, 'rgba(255,240,200,0.6)');
     ctx.restore();
-    hit(S, x - 74, y - 62, 148, 132, side === 'P' ? 'fieldSlot' : 'oppSlot', { slot });
+    hit(S, x - 92, y - 78, 184, 190, side === 'P' ? 'fieldSlot' : 'oppSlot', { slot });
     return;
   }
   const suit = suitById(card.kind.suit);
   const isTrump = card.kind.suit === S.trump;
   if (isTrump) {
-    const glow = ctx.createRadialGradient(x, y - 6, 8, x, y - 6, 92);
+    const glow = ctx.createRadialGradient(x, y - 8, 8, x, y - 8, 112);
     glow.addColorStop(0, 'rgba(255,217,77,0.4)');
     glow.addColorStop(1, 'rgba(255,180,60,0)');
     ctx.fillStyle = glow;
-    ctx.beginPath(); ctx.arc(x, y - 6, 92, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y - 8, 112, 0, Math.PI * 2); ctx.fill();
   }
   // The card lying flat, in perspective, creature rising from it.
-  shadowEllipse(ctx, x, y + 56, 66, 15, 0.4);
+  shadowEllipse(ctx, x, y + 64, 82, 17, 0.4);
   ctx.beginPath();
-  ctx.moveTo(x - 58, y + 34);
-  ctx.lineTo(x + 58, y + 34);
-  ctx.lineTo(x + 70, y + 64);
-  ctx.lineTo(x - 70, y + 64);
+  ctx.moveTo(x - 72, y + 36);
+  ctx.lineTo(x + 72, y + 36);
+  ctx.lineTo(x + 86, y + 70);
+  ctx.lineTo(x - 86, y + 70);
   ctx.closePath();
-  const cg = ctx.createLinearGradient(x, y + 30, x, y + 66);
+  const cg = ctx.createLinearGradient(x, y + 32, x, y + 72);
   cg.addColorStop(0, '#fff8e6');
   cg.addColorStop(1, '#e2cda0');
   ctx.fillStyle = cg;
   ctx.fill();
   ctx.strokeStyle = suit.dark;
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2.4;
   ctx.stroke();
   ctx.strokeStyle = suit.colour;
-  ctx.lineWidth = 1.4;
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(x - 50, y + 39);
-  ctx.lineTo(x + 50, y + 39);
-  ctx.lineTo(x + 60, y + 60);
-  ctx.lineTo(x - 60, y + 60);
+  ctx.moveTo(x - 62, y + 42);
+  ctx.lineTo(x + 62, y + 42);
+  ctx.lineTo(x + 74, y + 65);
+  ctx.lineTo(x - 74, y + 65);
   ctx.closePath();
   ctx.stroke();
-  text(ctx, suit.glyph, x, y + 50, 17, suit.colour);
+  text(ctx, suit.glyph, x, y + 54, 19, suit.colour);
   // Summon rise: scale + lift in the first half-second.
   const age = S.time - (card.born || 0);
   const rise = age < 0.55 ? age / 0.55 : 1;
   const ease = 1 - Math.pow(1 - rise, 3);
   const bob = Math.sin(S.time * 2 + slot * 1.7 + (side === 'O' ? 2 : 0)) * 2.4;
-  const cs = 47 * (0.55 + 0.45 * ease);
-  drawCreature(ctx, card.kind.creature, x, y - 2 - (1 - ease) * 26 + bob, cs, suit);
+  const cs = 68 * (0.55 + 0.45 * ease);
+  drawCreature(ctx, card.kind.creature, x, y - 4 - (1 - ease) * 30 + bob, cs, suit, card.kind.name);
   if (rise < 1) {
     ctx.strokeStyle = 'rgba(255,233,168,0.85)';
     ctx.lineWidth = 3;
-    ellipse(ctx, x, y + 52, 30 + rise * 44, 8 + rise * 11);
+    ellipse(ctx, x, y + 60, 36 + rise * 54, 10 + rise * 13);
     ctx.stroke();
   }
   // Name + ATK plate under the card. Text is fitted to the plate width so
   // long names / TRUMP lines never spill past the plate edge.
   const atk = effectiveAtk(card, S.trump, side === 'P' ? S.fieldP : S.fieldO);
-  drawPlaque(ctx, x - 71, y + 66, 142, 38);
+  drawPlaque(ctx, x - 85, y + 70, 170, 40);
   const plateName = card.kind.name.toUpperCase();
-  text(ctx, plateName, x, y + 78,
-    fitFontSize(ctx, plateName, card.kind.name.length > 17 ? 11.5 : 13, 124), '#ffe9a8');
+  text(ctx, plateName, x, y + 82,
+    fitFontSize(ctx, plateName, 14.5, 154), '#ffe9a8');
   const atkLine = `${suit.glyph} ATK ${atk}${isTrump ? ' · TRUMP' : ''}`;
-  text(ctx, atkLine, x, y + 94, fitFontSize(ctx, atkLine, 14, 124), isTrump ? '#ffd94d' : '#f0dcb2');
+  text(ctx, atkLine, x, y + 99, fitFontSize(ctx, atkLine, 15.5, 154), isTrump ? '#ffd94d' : '#f0dcb2');
   if (side === 'P' && S.attacked.has(card.uid)) {
-    text(ctx, 'SPENT', x, y - 72, 13, 'rgba(255,240,200,0.75)');
+    text(ctx, 'SPENT', x, y - 88, 13, 'rgba(255,240,200,0.75)');
   }
   ctx.restore();
-  hit(S, x - 76, y - 66, 152, 176, side === 'P' ? 'fieldSlot' : 'oppSlot', { slot });
+  hit(S, x - 92, y - 82, 184, 200, side === 'P' ? 'fieldSlot' : 'oppSlot', { slot });
 }
 
 // Face-down set cards (the loose cards that slide on a rotation), drawn
@@ -479,7 +455,7 @@ function drawTrapRow(ctx, S, traps, fieldY, side) {
   traps.forEach((card, i) => {
     const x = trapSlotX(i);
     if (card) {
-      drawCardBack(ctx, x, y, 38, 54, side === 'O' ? Math.PI : 0);
+      drawCardBack(ctx, x, y, 40, 58, side === 'O' ? Math.PI : 0);
       drawPlaque(ctx, x - 17, y - 9, 34, 18);
       text(ctx, 'SET', x, y + 1, 10.5, '#d8b4fe');
     } else {
@@ -487,7 +463,7 @@ function drawTrapRow(ctx, S, traps, fieldY, side) {
       ctx.strokeStyle = 'rgba(216,180,254,0.35)';
       ctx.setLineDash([6, 6]);
       ctx.lineWidth = 1.8;
-      rr(ctx, x - 19, y - 27, 38, 54, 8);
+      rr(ctx, x - 20, y - 29, 40, 58, 8);
       ctx.stroke();
       ctx.restore();
     }
@@ -498,8 +474,8 @@ function drawTrapRow(ctx, S, traps, fieldY, side) {
 // Centre hub: brass compass the needle answers to, trump suit in the middle.
 function drawHub(ctx, S) {
   // Small and low in the gap between the rows, clear of every plate's text.
-  const cx = 552;
-  const cy = TABLE.cy + 12;
+  const cx = 486;
+  const cy = 494;
   const suit = suitById(S.trump);
   const spin = S.rotateAnim > 0 ? (1 - S.rotateAnim) * Math.PI / 2 : 0;
   ctx.save();
@@ -536,113 +512,136 @@ function drawHub(ctx, S) {
   ctx.restore();
 }
 
-// Life nameplate for Vesper, on the table rim under her chin.
+// Vesper's life nameplate on the felt in front of her, under her chin.
 function drawVesperPlate(ctx, S) {
-  drawPlaque(ctx, 244, 232, 216, 54);
-  textShadow(ctx, 'MADAME VESPER', 352, 249, 16, '#ffe9a8');
-  textShadow(ctx, `♥ ${S.lifeO}`, 352, 272, 25, '#ff8a7a');
-  hit(S, 244, 232, 216, 54, 'vesperPlate');
+  drawPlaque(ctx, 528, 236, 224, 46);
+  textShadow(ctx, 'MADAME VESPER', 640, 252, 16, '#ffe9a8');
+  textShadow(ctx, `♥ ${S.lifeO}`, 640, 271, 21, '#ff8a7a');
+  hit(S, 528, 236, 224, 46, 'vesperPlate');
 }
 
-// Left column: move log, rival row, Wren's portrait and life.
-function drawLeftColumn(ctx, S) {
-  drawPlaque(ctx, 10, 84, 206, 226, 'MOVE LOG');
-  S.log.slice(0, 5).forEach((entry, i) => {
-    const y = 128 + i * 36;
-    text(ctx, entry.title, 22, y, 12.5, '#ffe9a8', 'left');
-    text(ctx, entry.payoff, 22, y + 15, 11.5, '#cdbb96', 'left', 'normal');
-  });
-  drawPlaque(ctx, 10, 320, 206, 282, 'RIVALS AT THE RIM');
+// Rival row along the top-left of the room: faces and names only.
+function drawRivalRow(ctx, S) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(20,12,8,0.85)';
+  rr(ctx, 6, 52, 392, 88, 10);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(201,162,39,0.4)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.restore();
+  text(ctx, 'RIVALS AT THE RIM', 16, 62, 11.5, '#cdbb96', 'left');
   RIVALS.slice(0, 5).forEach((rival, i) => {
-    const y = 372 + i * 46;
-    drawRivalFace(ctx, rival, 42, y, 21);
-    text(ctx, rival.name, 72, y - 9, 13.5, '#ffe9a8', 'left');
-    text(ctx, `${rival.role} · ${rival.wins} wins`, 72, y + 9, 11, '#cdbb96', 'left', 'normal');
+    const x = 46 + i * 78;
+    drawRivalFace(ctx, rival, x, 94, 24);
+    text(ctx, rival.name, x, 128, fitFontSize(ctx, rival.name, 11.5, 76), '#ffe9a8');
   });
-  // Wren, bottom-left, with her life total.
-  drawPlaque(ctx, 10, 612, 206, 178);
-  drawWren(ctx, 66, 678, 40);
-  text(ctx, 'YOU ARE', 152, 640, 12, '#cdbb96');
-  textShadow(ctx, 'WREN', 152, 662, 22, '#ffe9a8');
-  text(ctx, 'HALLOWAY', 152, 684, 13, '#f0dcb2');
-  textShadow(ctx, `♥ ${S.lifeP}`, 152, 722, 30, '#9fe8b4');
-  text(ctx, `wax ${'●'.repeat(Math.min(6, S.wax))}${'○'.repeat(Math.max(0, 6 - S.wax))}`, 152, 754, 14, '#e9c968');
-  hit(S, 10, 612, 206, 178, 'wrenPlate');
 }
 
-// Right column: rotate forecast, tools with costs/keys, candles and vault.
-function drawRightColumn(ctx, S) {
-  // Forecast / rotate panel.
-  drawPlaque(ctx, 1064, 150, 206, 232, S.forecast ? 'IF YOU TURN IT…' : 'ROTATE THE TABLE');
+// Move log: three short lines on a translucent ribbon over the room,
+// with her stated intent as the last line. No plaque column.
+function drawMoveLog(ctx, S) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(20,12,8,0.66)';
+  rr(ctx, 12, 142, 344, 100, 10);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(201,162,39,0.45)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.restore();
+  text(ctx, `MOVE LOG · HAND ${S.turn}`, 24, 158, 11.5, '#cdbb96', 'left');
+  S.log.slice(0, 3).forEach((entry, i) => {
+    const y = 178 + i * 21;
+    text(ctx, entry.title, 24, y, fitFontSize(ctx, entry.title, 13.5, 210), '#ffe9a8', 'left');
+    text(ctx, entry.payoff, 344, y, fitFontSize(ctx, entry.payoff, 11.5, 118), '#cdbb96', 'right', 'normal');
+  });
+  const intent = (S.intent || '').replace(/^Intent: /, 'Intent: ');
+  text(ctx, intent, 24, 234, fitFontSize(ctx, intent, 12.5, 320), '#ffb3a0', 'left');
+}
+
+// Wren large in the bottom-left foreground, the near duelist facing
+// up-table toward Vesper; name and life beside her.
+function drawWrenForeground(ctx, S) {
+  drawWren(ctx, 104, 652, 68);
+  drawPlaque(ctx, 202, 644, 152, 96);
+  text(ctx, 'YOU ARE', 278, 660, 11, '#cdbb96');
+  textShadow(ctx, 'WREN HALLOWAY', 278, 679, 15.5, '#ffe9a8');
+  textShadow(ctx, `♥ ${S.lifeP}`, 278, 705, 27, '#9fe8b4');
+  text(ctx, `wax ${'●'.repeat(Math.min(6, S.wax))}${'○'.repeat(Math.max(0, 6 - S.wax))}`, 278, 726, 13.5, '#e9c968');
+  hit(S, 8, 536, 346, 256, 'wrenPlate');
+}
+
+// Tools and candles, compact in the top-right corner over the room.
+function drawTools(ctx, S) {
+  drawButton(ctx, S, 1052, 56, 220, 34, '👁 Peek her hand · 1🕯 [P]', 'peek', { size: 14 });
+  drawButton(ctx, S, 1052, 96, 220, 34, '🕯 Melt wax +3 · 1🕯 [W]', 'wax', { size: 14 });
+  for (let i = 0; i < 7; i++) {
+    drawCandle(ctx, 1078 + i * 28, 170, 19 + (i % 3) * 4, i < S.candles);
+  }
+  text(ctx, `${S.candles} candles left · ${S.candlesSpent} spent`, 1162, 184, 12.5, '#f0dcb2');
+}
+
+// Rotate forecast as an in-scene label on the right rim, under the needle:
+// the consequence chain, then TURN IT / NOT YET on the rim. When not
+// previewing it is the ROTATE button with the cost and the vault deadline.
+function drawForecast(ctx, S) {
+  const x = 1092;
+  const y = 498;
+  const w = 180;
+  ctx.save();
+  ctx.fillStyle = 'rgba(20,12,8,0.78)';
+  rr(ctx, x, y, w, 196, 12);
+  ctx.fill();
+  ctx.strokeStyle = S.forecast ? '#ffb3a0' : 'rgba(201,162,39,0.75)';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  ctx.restore();
+  const cx = x + w / 2;
   if (S.forecast) {
     const f = S.forecast;
-    textShadow(ctx, `${f.suit.glyph} ${f.suit.name} TRUMP`, 1167, 196, 19, f.suit.pale);
-    text(ctx, `+400 ATK to ${f.suit.name.toLowerCase()} monsters`, 1167, 218, 12, '#f0dcb2');
-    const lines = [
-      f.looseP ? `${f.looseP} loose card${f.looseP===1?'':'s'} slide to Vesper` : 'your side holds no loose cards',
-      f.looseO ? `${f.looseO} loose card slides to you` : 'her side holds no loose cards',
-      'brass-tray monsters stay locked',
-      `VESPER ${S.lifeO} → ${f.lifeAfter} forecast`,
-      'cost: 1 candle · she draws +1',
-    ];
-    lines.forEach((line, i) => {
-      text(ctx, line, 1167, 242 + i * 20, 12, i === 3 ? '#ffb3a0' : '#e8dcc0', 'center', i === 3 ? 'bold' : 'normal');
-    });
-    drawButton(ctx, S, 1076, 346, 88, 30, 'TURN IT ⏎', 'confirmRotate', { primary: true, size: 14 });
-    drawButton(ctx, S, 1170, 346, 88, 30, 'NOT YET', 'cancelRotate', { size: 14 });
+    text(ctx, 'IF YOU TURN IT…', cx, y + 18, 12, '#ffb3a0');
+    textShadow(ctx, `${f.suit.glyph} ${f.suit.name} TRUMP`, cx, y + 42, fitFontSize(ctx, `${f.suit.glyph} ${f.suit.name} TRUMP`, 19, w - 26), f.suit.pale);
+    text(ctx, `+400 ATK to ${f.suit.name.toLowerCase()} monsters`, cx, y + 64, fitFontSize(ctx, `+400 ATK to ${f.suit.name.toLowerCase()} monsters`, 13, w - 22), '#f0dcb2');
+    textShadow(ctx, `VESPER ${S.lifeO} → ${f.lifeAfter}`, cx, y + 88, fitFontSize(ctx, `VESPER ${S.lifeO} → ${f.lifeAfter}`, 17, w - 22), '#ffb3a0');
+    const slide = `${f.looseP} loose slide to her · ${f.looseO} to you`;
+    text(ctx, slide, cx, y + 110, fitFontSize(ctx, slide, 12.5, w - 12), '#e8dcc0', 'center', 'normal');
+    text(ctx, 'cost 1 candle · she draws +1', cx, y + 130, fitFontSize(ctx, 'cost 1 candle · she draws +1', 12.5, w - 12), '#e8dcc0', 'center', 'normal');
+    drawButton(ctx, S, x + 10, y + 146, 76, 38, 'TURN IT', 'confirmRotate', { primary: true, size: 14.5 });
+    drawButton(ctx, S, x + 94, y + 146, 76, 38, 'NOT YET', 'cancelRotate', { size: 14.5 });
   } else {
     const suit = suitById(S.trump);
-    text(ctx, `${suit.glyph} ${suit.name} is trump now`, 1167, 198, 14, '#f0dcb2');
-    const lines = [
-      'Turn the round table 90°:',
-      'the next suit takes the needle,',
-      'loose face-down cards slide',
-      'to the new low edge.',
-      'Monsters stay locked.',
-      'Cost: 1 candle · she draws +1.',
-    ];
-    lines.forEach((line, i) => text(ctx, line, 1167, 224 + i * 19, 12, '#e8dcc0', 'center', 'normal'));
-    drawButton(ctx, S, 1084, 340, 166, 34, '⟳ ROTATE [R]', 'previewRotate', { primary: true, size: 16 });
+    text(ctx, `${suit.glyph} ${suit.name} is trump now`, cx, y + 24, fitFontSize(ctx, `${suit.glyph} ${suit.name} is trump now`, 15, w - 14), '#f0dcb2');
+    text(ctx, 'Turn the table 90°:', cx, y + 50, 13, '#e8dcc0', 'center', 'normal');
+    text(ctx, 'next suit takes the needle,', cx, y + 70, 12.5, '#e8dcc0', 'center', 'normal');
+    text(ctx, 'loose cards slide to her.', cx, y + 90, 12.5, '#e8dcc0', 'center', 'normal');
+    text(ctx, 'cost 1 candle · she draws +1', cx, y + 112, fitFontSize(ctx, 'cost 1 candle · she draws +1', 12.5, w - 12), '#e8dcc0', 'center', 'normal');
+    drawButton(ctx, S, x + 10, y + 128, w - 20, 40, '⟳ ROTATE [R]', 'previewRotate', { primary: true, size: 17 });
   }
-  // Tools.
-  drawPlaque(ctx, 1064, 392, 206, 132, 'TOOLS');
-  drawButton(ctx, S, 1076, 428, 182, 30, '👁 Peek her hand · 1🕯 [P]', 'peek', { size: 13.5 });
-  drawButton(ctx, S, 1076, 464, 182, 30, '🕯 Melt wax +3 · 1🕯 [W]', 'wax', { size: 13.5 });
-  text(ctx, 'HER INTENT — COUNTER IT', 1167, 500, 10.5, '#ffb3a0');
-  text(ctx, (S.intent || '').replace(/^Intent: /, ''), 1167, 514, 11, '#f0dcb2', 'center', 'normal');
-  // Candles, vault key, end turn.
-  drawPlaque(ctx, 1064, 534, 206, 256, 'CANDLES & VAULT');
-  for (let i = 0; i < 7; i++) {
-    const lit = i < S.candles;
-    drawCandle(ctx, 1096 + i * 24, 606, 26 + (i % 3) * 6, lit);
-  }
-  text(ctx, `${S.candles} candle${S.candles === 1 ? '' : 's'} left · ${S.candlesSpent} spent`, 1167, 622, 12.5, '#f0dcb2');
-  // Key and paw sit below the candle line, clear of its text.
-  drawVaultKey(ctx, 1106, 664, 26, -0.25);
-  drawFoxPaw(ctx, 1230, 658, 17, 0.9);
-  textShadow(ctx, `VAULT SHUTS IN ${S.vaultHands}`, 1167, 704, 16, '#ffb3a0');
-  text(ctx, S.vaultHands === 1 ? 'hand — last chance' : 'hands — win before it shuts', 1167, 720, 11.5, '#cdbb96', 'center', 'normal');
-  drawButton(ctx, S, 1084, 738, 166, 40, 'END TURN [E] ▸', 'endTurn', { danger: true, size: 16 });
+  // Vault deadline under the forecast, key beside it.
+  drawVaultKey(ctx, x + 22, y + 224, 17, -0.25);
+  textShadow(ctx, `VAULT SHUTS IN ${S.vaultHands}`, x + w - 4, y + 218, 15, '#ffb3a0', 'right');
+  text(ctx, S.vaultHands === 1 ? 'hand — last chance' : 'hands — win before it shuts', x + w - 4, y + 238, 11, '#cdbb96', 'right', 'normal');
+  drawButton(ctx, S, x, 748, w, 42, 'END TURN [E] ▸', 'endTurn', { danger: true, size: 16 });
 }
 
 // Player hand fanned at the bottom, readable costs and numbers.
 function drawPlayerHand(ctx, S) {
   const n = S.handP.length;
   if (!n) {
-    drawPlaque(ctx, 520, 716, 240, 40);
-    text(ctx, 'YOUR HAND IS EMPTY — END THE TURN', 640, 737, 14, '#ffb3a0');
+    drawPlaque(ctx, 520, 700, 240, 40);
+    text(ctx, 'YOUR HAND IS EMPTY — END THE TURN', 640, 721, 14, '#ffb3a0');
     return;
   }
   // Wider, flatter fan raised clear of the frame bottom: every card name
   // and ATK/GRD foot stays fully inside, neighbours barely touch.
-  const cardW = n > 6 ? 84 : 96;
+  const cardW = n > 6 ? 80 : 90;
   const cardH = cardW * 1.375;
-  const spread = n === 1 ? 0 : Math.min(112, 620 / (n - 1));
+  const spread = n === 1 ? 0 : Math.min(108, 560 / (n - 1));
   for (let i = 0; i < n; i++) {
     const t = n === 1 ? 0 : i / (n - 1) - 0.5;
     const selected = S.selectedHand === i;
     const x = 640 + t * spread * (n - 1);
-    const y = 704 + Math.abs(t) * 10 - (selected ? 34 : 0);
+    const y = 718 + Math.abs(t) * 10 - (selected ? 34 : 0);
     drawCardFace(ctx, S.handP[i], x, y, cardW, cardH, {
       angle: t * 0.16,
       selected,
@@ -667,9 +666,9 @@ function drawSpeechLabel(ctx, S) {
   }
   if (line.trim()) lines.push(line.trim());
   if (S.speechWho === 'wren') {
-    drawSpeech(ctx, 236, 560, 226, lines.slice(0, 3), '#274b73');
+    drawSpeech(ctx, 170, 442, 228, lines.slice(0, 3), '#274b73');
   } else {
-    drawSpeech(ctx, 824, 88, 232, lines.slice(0, 3), '#8f1f2e');
+    drawSpeech(ctx, 792, 58, 244, lines.slice(0, 3), '#8f1f2e');
   }
 }
 
@@ -701,30 +700,35 @@ export function drawPopups(ctx, S) {
 export function drawDuel(ctx, S) {
   S.hits = [];
   drawRoom(ctx, S);
-  drawOpponentHand(ctx, S);
-  // Table: shadow, wood rim, felt.
+  drawRivalRow(ctx, S);
+  drawMoveLog(ctx, S);
+  drawTools(ctx, S);
+  // Table: shadow, wood rim, felt. The arena fills the frame; Vesper leans
+  // over the far rim, Wren stands in the near foreground.
   shadowEllipse(ctx, TABLE.cx, TABLE.cy + 26, TABLE.rx + 22, TABLE.ry + 16, 0.5);
-  paintWoodRim(ctx, TABLE.cx, TABLE.cy, TABLE.rx, TABLE.ry, 36);
-  paintFelt(ctx, TABLE.cx, TABLE.cy, TABLE.rx - 34, TABLE.ry - 24, '#14532f', 7);
+  paintWoodRim(ctx, TABLE.cx, TABLE.cy, TABLE.rx, TABLE.ry, 38);
+  paintFelt(ctx, TABLE.cx, TABLE.cy, TABLE.rx - 36, TABLE.ry - 25, '#14532f', 7);
+  drawOpponentHand(ctx, S);
   // Vesper large centre-top, leaning over the rim; her waistcoat ends at
   // the table edge so the felt and her monsters stay in front of her.
   ctx.save();
   ctx.beginPath();
-  ctx.rect(430, 0, 420, 284);
+  ctx.rect(430, 44, 420, 196);
   ctx.clip();
-  drawVesper(ctx, 640, 162, 68, 'smug');
+  drawVesper(ctx, 640, 142, 58, 'smug');
   ctx.restore();
   // Felt centre pattern: compass rose inlay.
   ctx.save();
   ctx.translate(TABLE.cx, TABLE.cy);
   ctx.strokeStyle = 'rgba(233,201,104,0.28)';
   ctx.lineWidth = 2;
-  ellipse(ctx, 0, 0, 210, 118);
+  ellipse(ctx, 0, 0, 300, 160);
   ctx.stroke();
-  ellipse(ctx, 0, 0, 128, 70);
+  ellipse(ctx, 0, 0, 190, 100);
   ctx.stroke();
   ctx.restore();
   drawSuitMedallions(ctx, S);
+  drawWrenForeground(ctx, S);
   // Player row first, opponent row over it: opponent name plates stay fully
   // readable instead of a player monster's plume/antennae covering digits.
   for (let i = 0; i < 3; i++) drawFieldSlot(ctx, S, S.fieldP[i], SLOT_X[i], PLAYER_FIELD_Y, 'P', i);
@@ -732,33 +736,39 @@ export function drawDuel(ctx, S) {
   drawHub(ctx, S);
   drawTrapRow(ctx, S, S.trapsO, OPP_FIELD_Y, 'O');
   drawTrapRow(ctx, S, S.trapsP, PLAYER_FIELD_Y, 'P');
+  drawForecast(ctx, S);
   drawRotateArrow(ctx, S);
   // Vesper's paw gripping the rim mid-turn, sleeve from her shoulder.
   ctx.save();
   ctx.strokeStyle = '#1f5c40';
-  ctx.lineWidth = 40;
+  ctx.lineWidth = 38;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(728, 282);
-  ctx.quadraticCurveTo(820, 278, 872, 304);
+  ctx.moveTo(716, 238);
+  ctx.quadraticCurveTo(800, 262, 838, 318);
   ctx.stroke();
   ctx.strokeStyle = 'rgba(201,162,39,0.8)';
   ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.moveTo(728, 265);
-  ctx.quadraticCurveTo(820, 261, 872, 287);
+  ctx.moveTo(716, 222);
+  ctx.quadraticCurveTo(800, 246, 838, 302);
   ctx.stroke();
   ctx.restore();
-  drawFoxPaw(ctx, 888, 318, 34, 0.5);
+  drawFoxPaw(ctx, 852, 332, 32, 0.5);
   drawVesperPlate(ctx, S);
   drawSpeechLabel(ctx, S);
-  drawLeftColumn(ctx, S);
-  drawRightColumn(ctx, S);
   drawTitleBanner(ctx, S);
   drawPlayerHand(ctx, S);
   if (S.message) {
-    drawPlaque(ctx, 390, 96, 500, 36);
-    text(ctx, S.message, 640, 115, 15, '#ffd9d4');
+    ctx.save();
+    ctx.fillStyle = 'rgba(20,12,8,0.82)';
+    rr(ctx, 12, 250, 344, 40, 10);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(201,162,39,0.6)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.restore();
+    text(ctx, S.message, 184, 271, fitFontSize(ctx, S.message, 14, 324), '#ffd9d4');
   }
   drawPopups(ctx, S);
   if (S.paused) {
